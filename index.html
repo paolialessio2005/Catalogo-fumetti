@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogo Marvel</title>
+<meta name="claude:search" content="Catalogo interattivo di fumetti Marvel con copertine in griglia o lista, ricerca, filtri per era, personaggi e autori, scheda di dettaglio, libreria personale e guide di lettura degli eventi. Tema scuro con accenti rossi, simile a un archivio di comics digitale.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Vai ai contenuti</a>
+<header class="topbar">
+  <button class="icon-btn only-mobile" id="openFilters" aria-label="Apri i filtri">☰</button>
+  <a class="logo" href="#" data-view="catalog" aria-label="Catalogo Marvel, home">MARVEL<span>catalogo</span></a>
+  <div class="search" role="search">
+    <input id="search" type="search" placeholder="Cerca titoli, personaggi, autori…" autocomplete="off" aria-label="Cerca" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+    <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+  </div>
+  <nav class="nav" aria-label="Sezioni">
+    <button class="nav-btn active" data-view="catalog">Catalogo</button>
+    <button class="nav-btn" data-view="guides">Guide di lettura</button>
+    <button class="nav-btn" data-view="library">La mia libreria <span id="libCount" class="pill">0</span></button>
+  </nav>
+  <button class="icon-btn" id="themeToggle" aria-label="Passa al tema chiaro">☾</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Filtri">
+    <div class="side-head"><strong>Filtri</strong>
+      <button class="link" id="resetFilters">Azzera</button>
+      <button class="icon-btn only-mobile" id="closeFilters" aria-label="Chiudi i filtri">✕</button></div>
+    <div id="filters"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main id="main" tabindex="-1">
+    <section id="view-catalog">
+      <div class="toolbar">
+        <div id="resultInfo" class="muted" aria-live="polite"></div>
+        <div class="toolbar-right">
+          <button class="icon-btn" id="toggleSidebar" aria-label="Mostra o nascondi i filtri" title="Filtri">⚙</button>
+          <label class="sr" for="sort">Ordina per</label>
+          <select id="sort">
+            <option value="new">Più recenti</option>
+            <option value="old">Più vecchi</option>
+            <option value="az">Ordine alfabetico</option>
+            <option value="read">Ordine di lettura (eventi)</option>
+          </select>
+          <div class="seg" role="group" aria-label="Tipo di vista">
+            <button id="vGrid" class="active" aria-pressed="true" title="Vista a griglia">▦ Griglia</button>
+            <button id="vList" aria-pressed="false" title="Vista a lista">☰ Lista</button>
+          </div>
+        </div>
+      </div>
+      <div id="chips" class="chips"></div>
+      <div id="grid" class="grid"></div>
+      <div id="sentinel" style="height:1px"></div>
+    </section>
+    <section id="view-guides" hidden></section>
+    <section id="view-library" hidden></section>
+  </main>
+</div>
+
+<aside id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden></aside>
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-label="Copertina ingrandita"><img alt=""><button class="icon-btn" aria-label="Chiudi">✕</button></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="data/comics.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
