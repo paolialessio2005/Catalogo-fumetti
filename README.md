@@ -10,9 +10,10 @@ Apri `index.html` nel browser (non serve installare nulla). Per un unico file au
 - `data/comics.json`: modello dati (albi, variant, autori, guide di lettura); `data/comics.js` è la stessa cosa pronta per il browser
 - `tools/genera_dati.py`: rigenera i dati di esempio (66 albi)
 - `tools/scarica_copertine.py`: cerca su Comic Vine le copertine degli albi di esempio
-- `tools/importa_raccolte.py`: importa da Comic Vine i volumi raccolti (Marvel Graphic Novel, Masterworks, Omnibus, raccolte di Thanos e della Saga dell'Infinito). Per aggiungere una collana basta aggiungere il suo id Comic Vine alla lista `VOLUMES`.
+- `tools/trova_collane.py`: cerca su Comic Vine le collane Marvel in copertina rigida (Omnibus, Masterworks, Deluxe, Oversized, Gallery Edition, Marvel Select, cofanetti, edizioni speciali, Graphic Novel) e le salva in `data/collane.json`
+- `tools/importa_raccolte.py`: importa tutti i volumi delle collane di `data/collane.json` (più le raccolte di Thanos e della Saga dell'Infinito)
 
-Gli script Comic Vine leggono la chiave dalla variabile d'ambiente `COMICVINE_API_KEY`: non scriverla mai nel codice. Ordine: `genera_dati.py`, poi `scarica_copertine.py`, poi `importa_raccolte.py`.
+Gli script Comic Vine leggono la chiave dalla variabile d'ambiente `COMICVINE_API_KEY`: non scriverla mai nel codice. Ordine: `genera_dati.py`, `scarica_copertine.py`, `trova_collane.py`, `importa_raccolte.py`.
 
 ## Modello dati (per albo)
 `id, series, number, title, date, era, type, creators{writer,penciler,coverArtist}, characters[], synopsis, cover (URL), variants[{label,cover}], event, readingOrder, related[]`

@@ -74,6 +74,7 @@ function renderFilters() {
     state.f[k].forEach(v => counts.has(v) || counts.set(v, 0));
     let keys = [...counts.keys()];
     keys = k === 'era' ? keys.sort((a, b) => DATA.eras.indexOf(a) - DATA.eras.indexOf(b)) : keys.sort((a, b) => a.localeCompare(b, 'it'));
+    if (!keys.length && k !== 'status') return '';
     return `<details class="fg" data-k="${k}" ${open.has(k) || state.f[k].size ? 'open' : ''}><summary>${label}${state.f[k].size ? ` (${state.f[k].size})` : ''}</summary><div class="opts">${keys.map(v => `<label class="opt"><input type="checkbox" data-k="${k}" value="${esc(v)}" ${state.f[k].has(v) ? 'checked' : ''}> ${esc(k === 'status' ? statusLabel(v) || v : v)} <span class="n">${counts.get(v)}</span></label>`).join('') || '<span class="muted">Nessuna opzione</span>'}</div></details>`;
   }).join('');
 }
