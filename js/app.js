@@ -20,7 +20,7 @@ function placeholder(c, variantIdx = 0, unavailable = false) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 function coverUrl(c, v = 0) { const real = v === 0 ? c.cover : (c.variants[v - 1] || {}).cover; return real || placeholder(c, v); }
-function altText(c, v = 0) { const w = c.creators.coverArtist; return `Copertina di ${c.title}${v ? ' – ' + (c.variants[v - 1] || {}).label : ''} - Art di ${w}`; }
+function altText(c, v = 0) { const w = c.creators.coverArtist; return `Copertina di ${c.title}${v ? ' – ' + (c.variants[v - 1] || {}).label : ''}${w ? ' - Art di ' + w : ''}`; }
 function img(c, v = 0, extra = '') {
   const real = (v === 0 ? c.cover : (c.variants[v - 1] || {}).cover);
   return `<img loading="lazy" decoding="async" src="${esc(coverUrl(c, v))}" alt="${esc(altText(c, v))}" ${real ? `data-fb="${esc(placeholder(c, v, true))}"` : ''} ${extra}>`;
@@ -32,14 +32,15 @@ const KEY = 'marvel-catalog-v1';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
 const lib = saved.lib || {};                 // id -> {wish, reading, read, owned}
 const state = { q: '', sort: 'new', mode: saved.mode || 'grid', view: 'catalog', libTab: 'all',
-  f: { era: new Set(), character: new Set(), writer: new Set(), penciler: new Set(), coverArtist: new Set(), type: new Set(), status: new Set() } };
+  f: { era: new Set(), character: new Set(), writer: new Set(), penciler: new Set(), coverArtist: new Set(), type: new Set(), series: new Set(), status: new Set() } };
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ lib, mode: state.mode, theme: document.documentElement.dataset.theme })); } catch (e) {} };
 const L = (id) => lib[id] || (lib[id] = {});
 const LABELS = { wish: 'Da leggere', reading: 'In lettura', read: 'Letto', owned: 'Posseduto' };
 const FILTERS = [
-  ['era', 'Era editoriale', c => [c.era]], ['character', 'Personaggi / Team', c => c.characters],
-  ['writer', 'Sceneggiatore', c => [c.creators.writer]], ['penciler', 'Disegnatore', c => [c.creators.penciler]],
-  ['coverArtist', 'Copertinista', c => [c.creators.coverArtist]], ['type', 'Tipologia', c => [c.type]],
+  ['era', 'Era editoriale', c => c.era ? [c.era] : []], ['character', 'Personaggi / Team', c => c.characters],
+  ['writer', 'Sceneggiatore', c => c.creators.writer ? [c.creators.writer] : []], ['penciler', 'Disegnatore', c => c.creators.penciler ? [c.creators.penciler] : []],
+  ['coverArtist', 'Copertinista', c => c.creators.coverArtist ? [c.creators.coverArtist] : []], ['type', 'Tipologia', c => [c.type]],
+  ['series', 'Collana / Serie', c => [c.series]],
   ['status', 'La mia libreria', c => Object.keys(LABELS).filter(k => lib[c.id]?.[k])]];
 const statusLabel = (k) => LABELS[k];
 
@@ -59,7 +60,7 @@ function matches(c, skip) {
 }
 function result() {
   const r = COMICS.filter(c => matches(c));
-  const by = { new: (a, b) => b.date.localeCompare(a.date), old: (a, b) => a.date.localeCompare(b.date), az: (a, b) => a.title.localeCompare(b.title, 'it'),
+  const by = { new: (a, b) => b.date.localeCompare(a.date), old: (a, b) => a.date.localeCompare(b.date), az: (a, b) => a.title.localeCompare(b.title, 'it', { numeric: true }),
     read: (a, b) => (a.event && b.event ? (a.event === b.event ? a.readingOrder - b.readingOrder : a.event.localeCompare(b.event)) : a.event ? -1 : b.event ? 1 : a.date.localeCompare(b.date)) };
   return r.sort(by[state.sort]);
 }
@@ -89,6 +90,7 @@ function cardHtml(c) {
   const s = lib[c.id] || {}; const st = s.read ? 'Letto' : s.reading ? 'In lettura' : s.wish ? 'Da leggere' : s.owned ? 'Posseduto' : '';
   const q = `<button class="qb ${s.wish ? 'on' : ''}" data-act="wish" data-id="${c.id}" aria-pressed="${!!s.wish}" aria-label="Aggiungi alla lista di lettura: ${esc(c.title)}" title="Aggiungi alla lista di lettura">＋</button>
 <button class="qb ${s.read ? 'on' : ''}" data-act="read" data-id="${c.id}" aria-pressed="${!!s.read}" aria-label="Segna come letto: ${esc(c.title)}" title="Segna come letto">✓</button>
+<button class="qb ${s.owned ? 'on' : ''}" data-act="owned" data-id="${c.id}" aria-pressed="${!!s.owned}" aria-label="Ce l'ho in collezione: ${esc(c.title)}" title="Ce l'ho in collezione">📚</button>
 <button class="qb" data-act="open" data-id="${c.id}" aria-label="Anteprima rapida: ${esc(c.title)}" title="Anteprima rapida">👁</button>`;
   return `<article class="card" data-id="${c.id}"><div class="cover"><button class="open" data-act="open" data-id="${c.id}" aria-label="Apri la scheda di ${esc(c.title)}"></button>${img(c)}
 ${c.variants.length ? `<button class="badge" data-act="variants" data-id="${c.id}" aria-label="Sfoglia ${c.variants.length} variant di ${esc(c.title)}">+${c.variants.length} Variant</button>` : ''}
@@ -135,8 +137,10 @@ function renderLibrary() {
   const counts = Object.keys(LABELS).map(k => `<div class="stat"><b>${COMICS.filter(c => lib[c.id]?.[k]).length}</b>${LABELS[k]}</div>`).join('');
   const events = DATA.guides.map(g => [g.event, ...evProgress(g.event)]).filter(e => e[1] > 0);
   const series = [...new Set(COMICS.map(c => c.series))].map(s => { const l = COMICS.filter(c => c.series === s); return [s, l.filter(c => lib[c.id]?.read).length, l.length]; }).filter(x => x[1] > 0 && x[2] > 1 && !DATA.guides.some(g => g.event === x[0]));
+  const owned = [...new Set(COMICS.filter(c => c.collection).map(c => c.series))].map(s => { const l = COMICS.filter(c => c.series === s); return [s, l.filter(c => lib[c.id]?.owned).length, l.length]; }).filter(x => x[1] > 0);
   $('#view-library').innerHTML = `<h1 class="vt">La mia libreria</h1><p class="muted">I tuoi albi restano salvati su questo dispositivo.</p><div class="stats">${counts}</div>
 ${events.length || series.length ? `<h3>Avanzamento</h3>` + [...events, ...series].map(([n, r, t]) => `<p style="margin:8px 0">Hai letto <b>${r}/${t}</b> albi di ${esc(n)}<span class="progress"><i style="width:${r / t * 100}%"></i></span></p>`).join('') : ''}
+${owned.length ? `<h3>Collane in collezione</h3>` + owned.map(([n, r, t]) => `<p style="margin:8px 0">Hai <b>${r}/${t}</b> volumi di ${esc(n)}<span class="progress"><i style="width:${r / t * 100}%"></i></span></p>`).join('') : ''}
 <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${state.libTab === k}" class="${state.libTab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
 ${list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>` : `<div class="empty"><h2>Qui non c'è ancora niente</h2><p>Passa sopra una copertina e usa i pulsanti ＋ e ✓ per aggiungere i tuoi albi.</p><button class="btn" data-view="catalog">Vai al catalogo</button></div>`}`;
 }
@@ -160,11 +164,11 @@ function renderPanel(id, v = 0, keep = false) {
   p.innerHTML = `<div class="panel-top"><span class="muted">${esc(c.series)} #${esc(c.number)}</span><button class="icon-btn" id="closePanel" aria-label="Chiudi la scheda">✕</button></div>
 <div class="pcols"><div><button class="pcover" data-zoom aria-label="Ingrandisci la copertina">${img(c, v)}</button>
 ${c.variants.length ? `<div class="thumbs" role="group" aria-label="Variant cover"><button data-v="0" class="${v === 0 ? 'on' : ''}" aria-label="Copertina principale">${img(c, 0)}</button>${c.variants.map((x, i) => `<button data-v="${i + 1}" class="${v === i + 1 ? 'on' : ''}" aria-label="${esc(x.label)}">${img(c, i + 1)}</button>`).join('')}</div>` : ''}</div>
-<div><h2 id="panelTitle">${esc(c.title)}</h2><div class="muted">${esc(fmtDate(c.date))} · ${esc(c.type)} · ${filterTag('era', c.era)}</div>
-<h3>Sinossi (senza spoiler)</h3><p>${esc(c.synopsis)}</p></div></div>
+<div><h2 id="panelTitle">${esc(c.title)}</h2><div class="muted">${esc(fmtDate(c.date))} · ${esc(c.type)}${c.era ? ' · ' + filterTag('era', c.era) : ''}</div><div style="margin-top:6px">${filterTag('series', c.series)}</div>
+${c.synopsis ? `<h3>Sinossi (senza spoiler)</h3><p>${esc(c.synopsis)}</p>` : ''}</div></div>
 <div class="states" role="group" aria-label="La mia libreria">${Object.entries(LABELS).map(([k, l]) => `<button class="st ${s[k] ? 'on' : ''}" data-act="${k}" aria-pressed="${!!s[k]}">${l}</button>`).join('')}</div>
-<h3>Team creativo</h3><dl class="creators"><dt>Sceneggiatore</dt><dd>${filterTag('writer', c.creators.writer)}</dd><dt>Disegnatore</dt><dd>${filterTag('penciler', c.creators.penciler)}</dd><dt>Copertinista</dt><dd>${filterTag('coverArtist', c.creators.coverArtist)}</dd></dl>
-<h3>Personaggi presenti</h3><div>${c.characters.map(x => filterTag('character', x)).join('')}</div>${next}
+${c.creators.writer ? `<h3>Team creativo</h3><dl class="creators"><dt>Sceneggiatore</dt><dd>${filterTag('writer', c.creators.writer)}</dd><dt>Disegnatore</dt><dd>${filterTag('penciler', c.creators.penciler)}</dd><dt>Copertinista</dt><dd>${filterTag('coverArtist', c.creators.coverArtist)}</dd></dl>` : ''}
+${c.characters.length ? `<h3>Personaggi presenti</h3><div>${c.characters.map(x => filterTag('character', x)).join('')}</div>` : ''}${next}
 ${rel.length ? `<h3>Leggi anche</h3><div class="minis">${rel.map(x => miniCard(x)).join('')}</div>` : ''}`;
   if (!keep) { p.hidden = false; $('#closePanel').focus(); }
 }
@@ -179,7 +183,7 @@ function suggest() {
   const uniq = (arr) => [...new Set(arr)].filter(x => norm(x).includes(q)).slice(0, 4);
   sug = [...COMICS.filter(c => norm(c.title).includes(q)).slice(0, 5).map(c => ({ t: 'Albo', label: c.title, id: c.id })),
     ...uniq(COMICS.flatMap(c => c.characters)).map(x => ({ t: 'Personaggio', label: x, k: 'character' })),
-    ...uniq(COMICS.flatMap(c => Object.values(c.creators))).map(x => ({ t: 'Autore', label: x, k: 'author' }))];
+    ...uniq(COMICS.flatMap(c => Object.values(c.creators).filter(Boolean))).map(x => ({ t: 'Autore', label: x, k: 'author' }))];
   sugIdx = -1; box.innerHTML = sug.map((s, i) => `<li role="option" id="sg${i}" data-i="${i}">${esc(s.label)}<small>${s.t}</small></li>`).join('') || '<li class="muted">Nessun suggerimento</li>';
   box.hidden = false; $('#search').setAttribute('aria-expanded', 'true');
 }
