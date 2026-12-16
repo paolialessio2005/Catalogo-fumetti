@@ -29,11 +29,11 @@ document.addEventListener('error', e => { const t = e.target; if (t.tagName === 
 
 /* ---------- Stato ---------- */
 const KEY = 'marvel-catalog-v1';
-const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
 const lib = saved.lib || {};                 // id -> {wish, reading, read, owned}
 const state = { q: '', sort: 'new', mode: saved.mode || 'grid', view: 'catalog', libTab: 'all',
   f: { era: new Set(), character: new Set(), writer: new Set(), penciler: new Set(), coverArtist: new Set(), type: new Set(), status: new Set() } };
-const persist = () => localStorage.setItem(KEY, JSON.stringify({ lib, mode: state.mode, theme: document.documentElement.dataset.theme }));
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ lib, mode: state.mode, theme: document.documentElement.dataset.theme })); } catch (e) {} };
 const L = (id) => lib[id] || (lib[id] = {});
 const LABELS = { wish: 'Da leggere', reading: 'In lettura', read: 'Letto', owned: 'Posseduto' };
 const FILTERS = [
